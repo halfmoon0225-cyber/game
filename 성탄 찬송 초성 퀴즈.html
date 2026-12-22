@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성탄 찬송 초성 퀴즈</title>
+<meta name="claude:search" content="성탄 찬송가 제목을 초성으로 맞히는 팀 대항 퀴즈 게임. 타이머, 힌트, 팀 점수판, 최종 순위가 있으며 교회 성탄 행사에서 화면에 띄워 진행한다.">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f7f4;--ink:#10261f;--card:#fff;--red:#b3232f;--gold:#b8860b;--line:#c5d6cc;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c2a26;--ink:#f4f1e6;--card:#143a34;--red:#d9414c;--gold:#f0c65a;--line:#2b5a50}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c2a26;--ink:#f4f1e6;--card:#143a34;--red:#d9414c;--gold:#f0c65a;--line:#2b5a50}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center}
+main{max-width:1100px;margin:auto;padding:20px}
+h1,h2{font-family:"Gowun Batang",serif;margin:.4em 0}
+h1{font-size:clamp(2rem,6vw,4rem);color:var(--gold)}
+button,input,select{font:inherit;font-size:1.05rem;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer}button:focus-visible{outline:3px solid var(--gold)}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:16px 0}
+#word{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 36px;margin:28px 0;min-height:130px}
+.w{display:flex;gap:8px}
+.b{width:clamp(48px,8vw,100px);aspect-ratio:1;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:clamp(1.7rem,5vw,3.8rem) "Black Han Sans",sans-serif;border:3px solid var(--gold);position:relative;margin-top:16px}
+.b::before{content:"";position:absolute;bottom:100%;height:18px;width:3px;background:var(--gold)}
+.open .b{background:var(--card);color:var(--ink)}
+#time{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums}
+#info{min-height:5.5em;font-size:clamp(1.1rem,2.5vw,1.6rem);line-height:1.6}
+.team{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.team b{display:block;font-size:2rem;color:var(--gold)}
+.team button{padding:4px 12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+<h1>🎄 성탄 찬송 초성 퀴즈</h1>
+<p>초성을 보고 성탄 찬송가 제목을 맞혀 보세요!<br>총 16문제, 약 20분</p>
+<div class="row"><label>팀 수 <select id="n"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label></div>
+<div class="row" id="names"></div>
+<div class="row"><button class="go" id="begin">게임 시작</button></div>
+<p>1라운드 10점, 2라운드 20점, 3라운드 30점<br>먼저 손을 든 팀이 답하고, 틀리면 다음 팀에게 기회가 넘어갑니다.<br>진행 단축키: T 타이머, H 힌트, Space 정답, → 다음</p>
+</section>
+
+<section id="game" hidden>
+<h2 id="head"></h2>
+<div id="word"></div>
+<div id="time"></div>
+<div id="info" aria-live="polite"></div>
+<div class="row">
+<button id="prev">← 이전</button>
+<button id="timer">⏱ 타이머</button>
+<button id="hint">💡 힌트</button>
+<button class="go" id="answer">정답 공개</button>
+<button id="next">다음 →</button>
+</div>
+<div class="row board"></div>
+<div class="row"><button id="full">전체 화면</button><button id="finish">결과 보기</button></div>
+</section>
+
+<section id="end" hidden>
+<h1>🌟 메리 크리스마스!</h1>
+<div id="rank"></div>
+<p>마지막으로 다 함께 “기쁘다 구주 오셨네”(115장)를 찬양해요.</p>
+<button id="back">문제 화면으로</button>
+</section>
+</main>
+<script>
+// [장, 제목, 힌트]  문제를 바꾸려면 이 목록만 고치세요.
+const Q=[
+[115,"기쁘다 구주 오셨네","성탄절에 가장 많이 부르는 기쁨의 찬송"],
+[109,"고요한 밤 거룩한 밤","전 세계가 함께 부르는 잔잔한 성탄의 밤 노래"],
+[126,"천사 찬송하기를","하늘의 존재가 새 왕을 노래해요"],
+[122,"참 반가운 성도여","믿는 이들을 반갑게 부르며 초청해요"],
+[123,"저 들 밖에 한밤중에","목자들이 있던 곳과 시간을 떠올려 보세요"],
+[108,"그 어린 주 예수","구유에 누우신 아기를 노래해요"],
+[120,"오 베들레헴 작은 골","예수님이 태어나신 동네"],
+[112,"그 맑고 환한 밤중에","천사들이 내려오던 밝은 밤"],
+[125,"천사들의 노래가","후렴의 ‘글로리아’가 유명해요"],
+[118,"영광 나라 천사들아","하늘의 천사들을 부르는 찬송"],
+[117,"만백성 기뻐하여라","온 세상 모든 사람에게 기뻐하라고 해요"],
+[104,"곧 오소서 임마누엘","구주를 간절히 기다리는 대림절 찬송"],
+[111,"귀중한 보배합을","동방박사의 예물을 생각해 보세요"],
+[105,"오랫동안 기다리던","오실 메시아를 긴 세월 기다렸어요"],
+[121,"우리 구주 나신 날","성탄일이 어떤 날인지 말하는 제목"],
+[113,"저 아기 잠이 들었네","곤히 주무시는 아기 예수"]];
+const R=i=>i<6?[1,10]:i<12?[2,20]:[3,30];
+const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const cho=c=>CHO[Math.floor((c.charCodeAt(0)-44032)/588)]||c;
+const $=id=>document.getElementById(id);
+let i=0,hints=0,open=false,teams=[],tick,ac;
+
+function names(){$("names").innerHTML=Array.from({length:+$("n").value},(_,k)=>`<input size="8" aria-label="팀 ${k+1} 이름" value="${["천사팀","목자팀","박사팀","별빛팀","구유팀","종소리팀"][k]}">`).join("")}
+function beep(f,d=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function stop(){clearInterval(tick)}
+function draw(){
+  const [num,title,h]=Q[i],[r,p]=R(i);
+  $("head").textContent=`${r}라운드 ${p}점, 문제 ${i+1} / ${Q.length}`;
+  $("word").className=open?"open":"";
+  $("word").innerHTML=title.split(" ").map(w=>`<div class="w">${[...w].map(c=>`<span class="b">${open?c:cho(c)}</span>`).join("")}</div>`).join("");
+  const list=[h,`새찬송가 ${num}장`,`첫 글자는 ‘${title[0]}’`];
+  $("info").innerHTML=open?`🎉 <b>${title}</b> (새찬송가 ${num}장)`:list.slice(0,hints).join("<br>");
+}
+function go(k){stop();i=Math.max(0,Math.min(Q.length-1,k));hints=0;open=false;$("time").textContent="30";draw()}
+function timer(){stop();let t=30;$("time").textContent=t;tick=setInterval(()=>{$("time").textContent=--t;if(t<=5&&t>0)beep(660);if(t<=0){stop();beep(220,.7);$("time").textContent="시간 끝!"}},1000)}
+function hint(){hints=Math.min(3,hints+1);draw()}
+function answer(){if(open)return;stop();open=true;draw();beep(880);setTimeout(()=>beep(1175,.35),160)}
+function next(){i===Q.length-1?finish():go(i+1)}
+function board(){
+  document.querySelector(".board").innerHTML=teams.map((t,k)=>`<div class="team"><span></span><b>${t.s}</b><button data-k="${k}" data-d="1">+ 정답</button> <button data-k="${k}" data-d="-1">−</button></div>`).join("");
+  document.querySelectorAll(".team span").forEach((e,k)=>e.textContent=teams[k].n);
+}
+function show(id){["start","game","end"].forEach(s=>$(s).hidden=s!==id)}
+function finish(){
+  stop();show("end");
+  const s=[...teams].sort((a,b)=>b.s-a.s);
+  $("rank").innerHTML=s.map(()=>"<h2></h2>").join("");
+  [...$("rank").children].forEach((e,k)=>{const rank=s.findIndex(t=>t.s===s[k].s);e.textContent=`${["🥇","🥈","🥉"][rank]||"🎁"} ${s[k].n}  ${s[k].s}점`});
+}
+$("n").onchange=names;names();
+$("begin").onclick=()=>{teams=[...$("names").children].map(e=>({n:e.value,s:0}));board();show("game");go(0)};
+document.querySelector(".board").onclick=e=>{const d=e.target.dataset;if(d.k===undefined)return;const t=teams[d.k];t.s=Math.max(0,t.s+d.d*R(i)[1]);board()};
+$("prev").onclick=()=>go(i-1);$("next").onclick=next;$("timer").onclick=timer;$("hint").onclick=hint;$("answer").onclick=answer;
+$("finish").onclick=finish;$("back").onclick=()=>show("game");
+$("full").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+document.onkeydown=e=>{
+  if($("game").hidden||e.repeat)return;
+  const f={KeyT:timer,KeyH:hint,Space:answer,ArrowRight:next,ArrowLeft:()=>go(i-1)}[e.code];
+  if(f){e.preventDefault();f()}
+};
+</script>
+</body>
+</html>
